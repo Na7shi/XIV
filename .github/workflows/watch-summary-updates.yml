@@ -1,0 +1,67 @@
+name: Watch Summary Updates
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_run:
+    workflows:
+      - Update Repository Summary
+      - Update AetherFeed Summary
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: xiv-summary-watchdog
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Restore missing summary loops
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for workflow in update-repository-summary.yml update-aetherfeed-summary.yml; do
+            # 期限を大きく超えて残ったRunも復旧対象にする。
+            case "$workflow" in
+              update-repository-summary.yml) max_age=2700 ;;
+              update-aetherfeed-summary.yml) max_age=25200 ;;
+            esac
+            check_active() {
+              gh api "repos/$REPO/actions/workflows/$workflow/runs?per_page=100" \
+                --jq '[.workflow_runs[] | select(.status != "completed")] | length'
+            }
+            while IFS=$'\t' read -r id created; do
+              [[ -n "$id" ]] || continue
+              age=$(( $(date -u +%s) - $(date -u -d "$created" +%s) ))
+              if (( age > max_age )); then
+                echo "$workflow: cancelling stale run $id (age ${age}s)"
+                gh run cancel "$id" --repo "$REPO"
+              fi
+            done < <(gh api "repos/$REPO/actions/workflows/$workflow/runs?per_page=100" \
+              --jq '.workflow_runs[] | select(.status != "completed") | [.id,.created_at] | @tsv')
+            active=$(check_active)
+            if (( active > 0 )); then
+              echo "$workflow: active run exists"
+              continue
+            fi
+            # Dispatch直後の反映待ちと連続失敗時の再起動間隔を確保する。
+            sleep 60
+            active=$(check_active)
+            if (( active > 0 )); then
+              echo "$workflow: active run appeared"
+              continue
+            fi
+            echo "$workflow: no active run; dispatching"
+            gh workflow run "$workflow" --repo "$REPO" --ref main
+          done
