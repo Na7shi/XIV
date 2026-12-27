@@ -2040,9 +2040,6 @@
     "ApplicableVersion": "any",
     "DalamudApiLevel": "15",
     "Changelog": "- Some IPC changes for relic tracker\n- Hopefully helped with loading speed of plugin (should no longer take like... 15s to load sometimes)",
-    "TestingAssemblyVersion": "0.0.78.2",
-    "DownloadLinkTesting": "https://puni.sh/api/plugins/download/70/ICE/versions/0.0.78.2/install/testing.zip",
-    "TestingDalamudApiLevel": "15",
     "IconUrl": "https://puni.sh/api/plugins/icon/70",
     "ImageUrls": [
       "https://s3.puni.sh/media/plugin/70/image-48mo2sqihqq.png",
@@ -2055,7 +2052,7 @@
     "RepositoryDisplayAuthor": "Ice [Source: Puni.sh Ice]",
     "RepositorySource": "https://puni.sh/api/repository/ice",
     "RepositorySourceId": "puni-ice",
-    "RepositoryEntryKey": "c77f3a9ae132553439b783030164dec8ff9e33dfcbcc0bae5a262b97d0fd2854",
+    "RepositoryEntryKey": "d1ff333efa86f338b90392484a617fa6962f84002f3a1ffa1d48dd2f5d089b30",
     "RepositoryOriginalInternalName": "ICE",
     "RepositoryDownloadUrlValid": true
   },
